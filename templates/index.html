@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="hero-section text-center py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <h1 class="display-4 fw-bold text-primary mb-4">
+                    <i class="fas fa-shield-alt me-3"></i>
+                    Gestionnaire de Mots de Passe Sécurisé
+                </h1>
+                <p class="lead mb-4">
+                    Protégez vos comptes avec des mots de passe forts et uniques. 
+                    Stockez, générez et gérez tous vos mots de passe en toute sécurité.
+                </p>
+                
+                {% if not session.user %}
+                <div class="d-flex gap-3 justify-content-center flex-wrap">
+                    <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg px-4">
+                        <i class="fas fa-user-plus me-2"></i>Commencer Gratuitement
+                    </a>
+                    <a href="{{ url_for('login') }}" class="btn btn-outline-primary btn-lg px-4">
+                        <i class="fas fa-sign-in-alt me-2"></i>Se Connecter
+                    </a>
+                </div>
+                {% else %}
+                <div class="d-flex gap-3 justify-content-center flex-wrap">
+                    <a href="{{ url_for('dashboard') }}" class="btn btn-primary btn-lg px-4">
+                        <i class="fas fa-tachometer-alt me-2"></i>Tableau de Bord
+                    </a>
+                    <a href="{{ url_for('add_password') }}" class="btn btn-outline-primary btn-lg px-4">
+                        <i class="fas fa-plus me-2"></i>Ajouter un Mot de Passe
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="features-section py-5 bg-light">
+    <div class="container">
+        <div class="row text-center mb-5">
+            <div class="col">
+                <h2 class="fw-bold">Pourquoi Choisir SecurePass ?</h2>
+                <p class="text-muted">Des fonctionnalités avancées pour une sécurité maximale</p>
+            </div>
+        </div>
+        
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="feature-card text-center p-4 h-100">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-lock fa-3x text-primary"></i>
+                    </div>
+                    <h4>Sécurité Renforcée</h4>
+                    <p class="text-muted">
+                        Chiffrement de niveau militaire pour protéger vos données sensibles. 
+                        Vos mots de passe sont stockés de manière sécurisée et cryptée.
+                    </p>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="feature-card text-center p-4 h-100">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-random fa-3x text-success"></i>
+                    </div>
+                    <h4>Générateur de Mots de Passe</h4>
+                    <p class="text-muted">
+                        Créez automatiquement des mots de passe forts et uniques. 
+                        Personnalisez la longueur et les caractères selon vos besoins.
+                    </p>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="feature-card text-center p-4 h-100">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-sync fa-3x text-info"></i>
+                    </div>
+                    <h4>Synchronisation</h4>
+                    <p class="text-muted">
+                        Accédez à vos mots de passe depuis n'importe quel appareil. 
+                        Synchronisation automatique et sécurisée entre tous vos devices.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="stats-section py-5">
+    <div class="container">
+        <div class="row text-center">
+            <div class="col-md-3 col-sm-6 mb-4">
+                <div class="stat-item">
+                    <h3 class="display-6 fw-bold text-primary">256-bit</h3>
+                    <p class="text-muted">Chiffrement AES</p>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6 mb-4">
+                <div class="stat-item">
+                    <h3 class="display-6 fw-bold text-success">99.9%</h3>
+                    <p class="text-muted">Disponibilité</p>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6 mb-4">
+                <div class="stat-item">
+                    <h3 class="display-6 fw-bold text-info">24/7</h3>
+                    <p class="text-muted">Support</p>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6 mb-4">
+                <div class="stat-item">
+                    <h3 class="display-6 fw-bold text-warning">∞</h3>
+                    <p class="text-muted">Mots de passe</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
