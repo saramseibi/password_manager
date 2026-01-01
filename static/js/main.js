@@ -315,3 +315,114 @@ window.PasswordManager = {
     copyToClipboard,
     setLoadingState
 };
+//here
+document.addEventListener('click', function(e) {
+  // Cherche le bouton analyze le plus proche (corrige sélecteur)
+  const btn = e.target.closest('.analyze-btn');
+  if (!btn) return;
+
+  // Debug : vérifier que l'événement est bien capté
+  console.log('Analyse bouton cliqué', btn);
+
+  const passwordId = btn.getAttribute('data-id');
+  if (!passwordId) {
+    console.error('analyze-btn sans data-id');
+    return;
+  }
+
+  // Afficher quelque chose immédiatement (optionnel)
+  btn.disabled = true;
+
+  // Modal
+  const modalEl = document.getElementById('analyzePasswordModal');
+  const modalBody = document.getElementById('analyzePasswordModalBody');
+  if (!modalEl || !modalBody) {
+    console.error('Modal ou modalBody introuvable');
+    btn.disabled = false;
+    return;
+  }
+
+  // Contenu de chargement
+  modalBody.innerHTML = `
+    <div class="text-center">
+      <div class="spinner-border text-primary" role="status"></div>
+      <p class="mt-2">Analyse en cours...</p>
+    </div>
+  `;
+  const modal = new bootstrap.Modal(modalEl);
+  modal.show();
+
+  // Appel au serveur
+  fetch(`/analyze_password/${passwordId}`)
+    .then(response => {
+      console.log('Analyse response status:', response.status);
+      if (!response.ok) throw new Error('Erreur réseau: ' + response.status);
+      return response.json();
+    })
+    .then(data => {
+      console.log('Analyse data:', data);
+      // construire l'affichage (simplifié)
+      modalBody.innerHTML = `
+        <div class="text-center mb-3">
+          <h3>${data.score}/100</h3>
+          <span class="badge bg-${data.class}">${data.label}</span>
+        </div>
+        <div class="row">
+          <div class="col-md-6">
+            <h6>Critères</h6>
+            <ul>
+              <li>Longueur: ${data.details.length}</li>
+              <li>Minuscules: ${data.details.has_lower}</li>
+              <li>Majuscules: ${data.details.has_upper}</li>
+              <li>Chiffres: ${data.details.has_digits}</li>
+              <li>Symboles: ${data.details.has_symbols}</li>
+            </ul>
+          </div>
+          <div class="col-md-6">
+            <h6>Recommandations</h6>
+            ${data.recommendations && data.recommendations.length ? '<ul>' + data.recommendations.map(r => `<li>${r}</li>`).join('') + '</ul>' : '<p>Aucune</p>'}
+            <hr>
+            <button id="suggestBtn" class="btn btn-outline-primary btn-sm">Générer une suggestion</button>
+            <div id="suggestionResult" style="display:none;" class="mt-2">
+              <div class="input-group">
+                <input id="suggestedPassword" class="form-control" readonly>
+                <button id="copySuggestion" class="btn btn-success">Copier</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // suggestion button handler
+      const suggestBtn = document.getElementById('suggestBtn');
+      suggestBtn.addEventListener('click', function() {
+        suggestBtn.disabled = true;
+        suggestBtn.innerText = 'Génération...';
+        fetch(`/suggest_password/${passwordId}`)
+          .then(r => r.json())
+          .then(s => {
+            document.getElementById('suggestedPassword').value = s.suggestion;
+            document.getElementById('suggestionResult').style.display = 'block';
+            suggestBtn.innerText = 'Suggestion générée';
+            suggestBtn.disabled = false;
+            document.getElementById('copySuggestion').addEventListener('click', function() {
+              navigator.clipboard.writeText(s.suggestion).then(()=> alert('Copié'));
+            });
+          })
+          .catch(err => {
+            console.error('Erreur suggestion', err);
+            alert('Erreur génération suggestion');
+            suggestBtn.disabled = false;
+            suggestBtn.innerText = 'Générer une suggestion';
+          });
+      });
+
+    })
+    .catch(err => {
+      console.error('Analyse failed', err);
+      modalBody.innerHTML = `<div class="alert alert-danger">Erreur lors de l'analyse : ${err.message}</div>`;
+    })
+    .finally(() => {
+      btn.disabled = false;
+    });
+});

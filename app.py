@@ -5,7 +5,9 @@ import string
 import secrets
 from datetime import datetime
 from secure_file_storage import SecureFileStorage  # Votre fichier existant
-
+import secrets
+import string
+from flask import jsonify
 app = Flask(__name__)
 app.secret_key = 'your-secret-key-change-in-production'
 csrf = CSRFProtect(app)
@@ -15,7 +17,7 @@ MASTER_KEY = "ma_cle_maitre_sha256_2024"
 storage = SecureFileStorage(MASTER_KEY)
 
 def calculate_password_strength(password):
-    """Calcule la force d'un mot de passe (0-100)"""
+    
     if not password:
         return 0
     
@@ -183,25 +185,103 @@ def login():
     
     return render_template('login.html')
 
-@app. route('/dashboard')
+@app.route('/dashboard')
 def dashboard():
     if 'user' not in session:
         return redirect(url_for('login'))
-    
-    # Charger les données utilisateur
+
     passwords_data = storage.load_passwords()
-    user_passwords = passwords_data. get(session['user'], [])
+    user_passwords = passwords_data.get(session['user'], [])
     user_info = storage.get_user_info(session['user'])
-    
-    # 🔥 ANALYSE DE SÉCURITÉ - C'EST ICI LE FIX PRINCIPAL
-    security_analysis = analyze_user_passwords(user_passwords)
-    
-    print(f"DEBUG - Analyse sécurité: {security_analysis}")  # Pour débugger
-    
-    return render_template('dashboard.html', 
-                         passwords=user_passwords,
-                         user_info=user_info,
-                         security_analysis=security_analysis)
+
+    # Calculer score & labels pour chaque mot de passe (important)
+    for p in user_passwords:
+        pwd_text = p.get('password', '') or ''
+        score = calculate_password_strength(pwd_text)
+        label, css = get_password_strength_label(score)
+        p['strength_score'] = score
+        p['strength_label'] = label
+        p['strength_class'] = css
+
+    security_analysis = analyze_user_passwords(user_passwords)  # votre fonction existante
+    return render_template('dashboard.html',
+                           passwords=user_passwords,
+                           user_info=user_info,
+                           security_analysis=security_analysis)
+
+# --- Nouvel endpoint : proposer un mot de passe amélioré pour un mot de passe donné ---
+def generate_suggestion(length=16, need_upper=True, need_lower=True, need_digit=True, need_symbol=True):
+    # construit un mot de passe qui respecte les flags passés
+    pools = []
+    if need_upper: pools.append(string.ascii_uppercase)
+    if need_lower: pools.append(string.ascii_lowercase)
+    if need_digit: pools.append(string.digits)
+    if need_symbol: pools.append("!@#$%^&*()-_+=[]{}<>?")
+
+    # au moins un de chaque type demandé
+    res = []
+    for pool in pools:
+        res.append(secrets.choice(pool))
+
+    # remplir le reste
+    all_chars = "".join(pools) if pools else string.ascii_letters + string.digits + "!@#$%^&*"
+    while len(res) < length:
+        res.append(secrets.choice(all_chars))
+
+    # mélanger et retourner
+    secrets.SystemRandom().shuffle(res)
+    return "".join(res)
+
+@app.route('/suggest_password/<int:password_id>')
+def suggest_password(password_id):
+    if 'user' not in session:
+        return jsonify({'error': 'Non autorisé'}), 401
+
+    passwords_data = storage.load_passwords()
+    user_passwords = passwords_data.get(session['user'], [])
+
+    entry = next((p for p in user_passwords if p.get('id') == password_id), None)
+    if not entry:
+        return jsonify({'error': 'Mot de passe introuvable'}), 404
+
+    pwd = entry.get('password', '') or ''
+    score = calculate_password_strength(pwd)
+    details = {
+        'length': len(pwd),
+        'has_upper': any(c.isupper() for c in pwd),
+        'has_lower': any(c.islower() for c in pwd),
+        'has_digits': any(c.isdigit() for c in pwd),
+        'has_symbols': any(c in "!@#$%^&*(),.?\":{}|<>" for c in pwd)
+    }
+
+    # On recommande au moins 12 caractères
+    desired_length = max(12, details['length'] + 4)
+
+    # Déterminer ce qui manque
+    need_upper = not details['has_upper']
+    need_lower = not details['has_lower']
+    need_digit = not details['has_digits']
+    need_symbol = not details['has_symbols']
+
+    suggestion = generate_suggestion(length=desired_length,
+                                     need_upper=need_upper or True,  # garder mix pour robustesse
+                                     need_lower=need_lower or True,
+                                     need_digit=need_digit or True,
+                                     need_symbol=need_symbol or True)
+
+    # Renvoie la suggestion + ce qu'il manque
+    missing = []
+    if need_upper: missing.append("lettres majuscules")
+    if need_lower: missing.append("lettres minuscules")
+    if need_digit: missing.append("chiffres")
+    if need_symbol: missing.append("caractères spéciaux")
+    if details['length'] < 12: missing.append("longueur >= 12")
+
+    return jsonify({
+        'suggestion': suggestion,
+        'missing': missing,
+        'desired_length': desired_length
+    })
 
 @app.route('/add_password', methods=['GET', 'POST'])
 def add_password():
@@ -402,3 +482,4 @@ def logout():
 
 if __name__ == '__main__':
     app. run(debug=True)
+    

@@ -3,410 +3,519 @@
 {% block title %}Tableau de Bord - {{ super() }}{% endblock %}
 
 {% block content %}
-<!-- Welcome Header avec Gradient -->
+
+<div class="modal fade" id="analyzePasswordModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title">Analyse du mot de passe</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body" id="analyzePasswordModalBody">
+
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
 <div class="welcome-header mb-4">
     <div class="container-fluid">
         <div class="row align-items-center">
             <div class="col-md-8">
                 <div class="welcome-content">
-                    <h1 class="display-5 fw-bold text-white mb-2">
-                         
-                    </h1>
+                    <h1 class="display-5 fw-bold text-white mb-2"></h1>
+
                     <p class="lead text-black-50 fw-bold mb-1">
-                        Bonjour <span class="text-black-50 fw-bold">{{ session.user }}</span>!   
+                        Bonjour <span class="text-black-50 fw-bold">{{ session.user }}</span>!
                     </p>
+
                     <small class="text-black-50">
                         <i class="fas fa-calendar me-1"></i>
-                        Dernière connexion: {{ user_info.last_login[:10] if user_info and user_info.last_login else 'Première connexion' }}
+                        Dernière connexion:
+                        {{ user_info.last_login[:10] if user_info and user_info.last_login else 'Première connexion' }}
                     </small>
                 </div>
             </div>
+
             <div class="col-md-4 text-end">
                 <div class="quick-actions">
                     <div class="dropdown">
-                        <button class="btn btn-light btn-lg dropdown-toggle shadow" type="button" 
-                                data-bs-toggle="dropdown" aria-expanded="false">
+                        <button class="btn btn-light btn-lg dropdown-toggle shadow" data-bs-toggle="dropdown">
                             <i class="fas fa-bolt me-2"></i>Actions Rapides
                         </button>
+
                         <ul class="dropdown-menu dropdown-menu-end shadow">
-                            <li><a class="dropdown-item" href="{{ url_for('add_password') }}">
-                                <i class="fas fa-plus me-2 text-success"></i>Ajouter Mot de Passe</a></li>
-                            <li><a class="dropdown-item" href="#" onclick="generateQuickPassword()">
-                                <i class="fas fa-random me-2 text-primary"></i>Générer Mot de Passe</a></li>
-                            <li><hr class="dropdown-divider"></li>
-                            <li><a class="dropdown-item" href="{{ url_for('logout') }}">
-                                <i class="fas fa-sign-out-alt me-2 text-danger"></i>Déconnexion</a></li>
+                            <li>
+                                <a class="dropdown-item" href="{{ url_for('add_password') }}">
+                                    <i class="fas fa-plus me-2 text-success"></i>Ajouter Mot de Passe
+                                </a>
+                            </li>
+
+                            <li>
+                                <a class="dropdown-item" href="#" onclick="generateQuickPassword()">
+                                    <i class="fas fa-random me-2 text-primary"></i>Générer Mot de Passe
+                                </a>
+                            </li>
+
+                            <li>
+                                <hr class="dropdown-divider">
+                            </li>
+
+                            <li>
+                                <a class="dropdown-item" href="{{ url_for('logout') }}">
+                                    <i class="fas fa-sign-out-alt me-2 text-danger"></i>Déconnexion
+                                </a>
+                            </li>
                         </ul>
+
                     </div>
                 </div>
             </div>
+
         </div>
     </div>
 </div>
 
-<!-- Statistics Cards Modern avec Données Réelles -->
+<!-- Statistics Cards -->
 <div class="row mb-4 g-4">
+
+    <!-- Total Passwords -->
     <div class="col-lg-3 col-md-6">
         <div class="stat-card stat-primary">
             <div class="card-body">
+
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
-                        <h3 class="fw-bold mb-1" id="totalPasswords">
+                        <h3 class="fw-bold mb-1">
                             {{ security_analysis.total if security_analysis else 0 }}
                         </h3>
-                        <p class="text-muted mb-0 small">Mots de passe stockés</p>
+                        <p class="text-muted small">Mots de passe stockés</p>
                     </div>
+
                     <div class="stat-icon">
                         <i class="fas fa-key fa-2x"></i>
                     </div>
                 </div>
-                <div class="progress mt-3" style="height: 4px;">
-                    <div class="progress-bar" style="width: {{ ((security_analysis.total if security_analysis else 0) / 20 * 100) | round }}%"></div>
+
+                <div class="progress mt-3" style="height:4px;">
+                    <div class="progress-bar"
+                        style="width: {{ ((security_analysis.total if security_analysis else 0) / 20 * 100) | round }}%">
+                    </div>
                 </div>
+
             </div>
         </div>
     </div>
-    
+
+    <!-- Strong Passwords -->
     <div class="col-lg-3 col-md-6">
         <div class="stat-card stat-success">
             <div class="card-body">
+
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
-                        <h3 class="fw-bold mb-1" id="strongPasswords">
-                            {{ security_analysis.strong|length if security_analysis and security_analysis.strong else 0 }}
-                        </h3>
-                        <p class="text-muted mb-0 small">Sécurisés (Fort)</p>
+
+                        {% set total = security_analysis.total if security_analysis else 0 %}
+                        {% set strong_count = security_analysis.strong|length if security_analysis and
+                        security_analysis.strong else 0 %}
+
+                        <h3 class="fw-bold mb-1">{{ strong_count }}</h3>
+                        <p class="text-muted small">Sécurisés (Fort)</p>
                     </div>
+
                     <div class="stat-icon">
                         <i class="fas fa-shield-alt fa-2x"></i>
                     </div>
                 </div>
-                <div class="progress mt-3" style="height: 4px;">
-                    {% set total = security_analysis.total if security_analysis else 0 %}
-                    {% set strong_count = security_analysis.strong|length if security_analysis and security_analysis. strong else 0 %}
-                    <div class="progress-bar bg-success" style="width: {{ (strong_count / total * 100) if total > 0 else 0 }}%"></div>
+
+                <div class="progress mt-3" style="height:4px;">
+                    <div class="progress-bar bg-success"
+                        style="width: {{ (strong_count / total * 100) if total > 0 else 0 }}%"></div>
                 </div>
+
             </div>
         </div>
     </div>
-    
+
+    <!-- Weak Passwords -->
     <div class="col-lg-3 col-md-6">
         <div class="stat-card stat-warning">
             <div class="card-body">
+
+                {% set weak_count = 0 %}
+                {% if security_analysis %}
+                {% set weak_count =
+                (security_analysis.weak|length if security_analysis.weak else 0)
+                + (security_analysis.very_weak|length if security_analysis.very_weak else 0)
+                %}
+                {% endif %}
+
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
-                        {% set weak_count = 0 %}
-                        {% if security_analysis %}
-                            {% set weak_count = (security_analysis.weak|length if security_analysis.weak else 0) + (security_analysis. very_weak|length if security_analysis.very_weak else 0) %}
-                        {% endif %}
-                        <h3 class="fw-bold mb-1" id="weakPasswords">{{ weak_count }}</h3>
-                        <p class="text-muted mb-0 small">À améliorer</p>
+                        <h3 class="fw-bold mb-1">{{ weak_count }}</h3>
+                        <p class="text-muted small">À améliorer</p>
                     </div>
+
                     <div class="stat-icon">
                         <i class="fas fa-exclamation-triangle fa-2x"></i>
                     </div>
                 </div>
-                <div class="progress mt-3" style="height: 4px;">
-                    {% set total = security_analysis.total if security_analysis else 0 %}
-                    <div class="progress-bar bg-warning" style="width: {{ (weak_count / total * 100) if total > 0 else 0 }}%"></div>
+
+                <div class="progress mt-3" style="height:4px;">
+                    <div class="progress-bar bg-warning"
+                        style="width: {{ (weak_count / total * 100) if total > 0 else 0 }}%"></div>
                 </div>
+
             </div>
         </div>
     </div>
-    
+
+    <!-- Overall Score -->
     <div class="col-lg-3 col-md-6">
         <div class="stat-card stat-info">
             <div class="card-body">
                 <div class="d-flex align-items-center justify-content-between">
+
                     <div>
-                        <h3 class="fw-bold mb-1" id="overallScore">
+                        <h3 class="fw-bold mb-1">
                             {{ security_analysis.overall_score if security_analysis else 0 }}%
                         </h3>
-                        <p class="text-muted mb-0 small">Score de Sécurité</p>
+                        <p class="text-muted small">Score de Sécurité</p>
                     </div>
+
                     <div class="stat-icon">
                         <i class="fas fa-chart-line fa-2x"></i>
                     </div>
+
                 </div>
-                <div class="progress mt-3" style="height: 4px;">
-                    <div class="progress-bar bg-info" style="width: {{ security_analysis.overall_score if security_analysis else 0 }}%"></div>
+
+                <div class="progress mt-3" style="height:4px;">
+                    <div class="progress-bar bg-info"
+                        style="width: {{ security_analysis.overall_score if security_analysis else 0 }}%"></div>
                 </div>
+
             </div>
         </div>
     </div>
+
 </div>
+
+
 <!-- Main Content Area -->
 <div class="row g-4">
-    <!-- Left Column - Password List -->
+
+    <!-- Left Column -->
     <div class="col-lg-8">
-        <!-- Search and Filter Bar -->
+
+        <!-- Search Bar -->
         <div class="card modern-card mb-4">
-            <div class="card-header border-0 bg-transparent">
+            <div class="card-header bg-transparent border-0">
                 <div class="row align-items-center">
+
                     <div class="col-md-6">
-                        <h5 class="mb-0 fw-bold">
-                            🔒 Vos Mots de Passe Sauvegardés
+                        <h5 class="fw-bold mb-0">
+                            🔒 Vos Mots de Passe
                             <span class="badge bg-primary ms-2">{{ passwords|length if passwords else 0 }}</span>
                         </h5>
                     </div>
+
                     <div class="col-md-6">
-                        <div class="search-box">
-                            <div class="input-group">
-                                <span class="input-group-text bg-light border-end-0">
-                                    <i class="fas fa-search text-muted"></i>
-                                </span>
-                                <input type="text" class="form-control bg-light border-start-0" 
-                                       id="searchInput" placeholder="Rechercher un site ou utilisateur...  ">
-                                <select class="form-select bg-light" id="filterSelect" style="max-width: 140px;">
-                                    <option value="all">Tous</option>
-                                    <option value="strong">Forts</option>
-                                    <option value="weak">Faibles</option>
-                                    <option value="recent">Récents</option>
-                                </select>
-                            </div>
+                        <div class="input-group search-box">
+                            <span class="input-group-text bg-light border-end-0">
+                                <i class="fas fa-search text-muted"></i>
+                            </span>
+
+                            <input id="searchInput" type="text" class="form-control bg-light border-start-0"
+                                placeholder="Rechercher...">
+
+                            <select id="filterSelect" class="form-select bg-light" style="max-width:140px;">
+                                <option value="all">Tous</option>
+                                <option value="strong">Forts</option>
+                                <option value="weak">Faibles</option>
+                                <option value="recent">Récents</option>
+                            </select>
                         </div>
                     </div>
+
                 </div>
             </div>
         </div>
 
         <!-- Password List -->
         <div class="password-list">
+
             {% if passwords %}
-                {% for password in passwords %}
-                <div class="password-item mb-3" data-strength="MOYEN">
-                    <div class="card modern-card password-card">
-                        <div class="card-body p-4">
-                            <div class="row align-items-center">
-                                <div class="col-md-1">
-                                    <div class="site-icon">
-                                        <i class="fas fa-globe fa-2x text-primary"></i>
-                                    </div>
+            {% for password in passwords %}
+
+            <div class="password-item mb-3" data-strength="MOYEN">
+                <div class="card modern-card password-card">
+                    <div class="card-body p-4">
+
+                        <div class="row align-items-center">
+
+                            <!-- Icon -->
+                            <div class="col-md-1">
+                                <i class="fas fa-globe fa-2x text-primary"></i>
+                            </div>
+
+                            <!-- Site + username -->
+                            <div class="col-md-2">
+                                <h6 class="fw-bold mb-1">{{ password.site or "Site non spécifié" }}</h6>
+                                <small class="text-muted">
+                                    {{ password.username or "Utilisateur non spécifié"
+                                    }}
+                                </small>
+                            </div>
+
+                            <!-- Password + show/hide + copy -->
+                            <div class="col-md-3">
+                                <div class="password-field d-flex align-items-center">
+                                    <input type="password" class="form-control-plaintext fw-bold"
+                                        value="{{ password.password or '' }}" readonly>
+
+                                    <button class="btn btn-sm btn-outline-secondary ms-2 toggle-password"
+                                        title="Afficher/Masquer">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+
+                                    <button class="btn btn-sm btn-outline-primary ms-1 copy-btn"
+                                        data-password="{{ password.password or '' }}" title="Copier">
+                                        <i class="fas fa-copy"></i>
+                                    </button>
                                 </div>
-                                <div class="col-md-3">
-                                    <div class="site-info">
-                                        <h6 class="fw-bold mb-1">{{ password.site or 'Site non spécifié' }}</h6>
-                                        <small class="text-muted">
-                                            <i class="fas fa-user me-1"></i>{{ password.username or 'Utilisateur non spécifié' }}
-                                        </small>
-                                    </div>
-                                </div>
-                                <div class="col-md-3">
-                                    <div class="password-display">
-                                        <div class="password-field d-flex align-items-center">
-                                            <input type="password" class="form-control-plaintext fw-bold" 
-                                                   value="{{ password.password or '' }}" readonly>
-                                            <button class="btn btn-sm btn-outline-secondary ms-2 toggle-password" 
-                                                    title="Afficher/Masquer">
-                                                <i class="fas fa-eye"></i>
+                            </div>
+
+
+                            <div class="col-md-2 text-center">
+                                {% set strength_score = password.get('strength_score', None) %}
+                                {% set strength_label = password.get('strength_label', 'MOYEN') %}
+                                {% set strength_class = password.get('strength_class', 'warning') %}
+                                <span class="badge bg-{{ strength_class }} px-3 py-2"
+                                    title="Score: {{ strength_score if strength_score is not none else 'N/A' }}">
+                                    <i class="fas fa-shield-alt me-1"></i>{{ strength_label }}
+                                </span>
+                            </div>
+
+
+                            <div class="col-md-1">
+                                <div class="actions">
+                                    <div class="btn-group">
+                                        {% if password.strength_score is defined and password.strength_score < 60 %}
+                                            <button class="btn btn-sm btn-outline-info analyze-btn"
+                                            data-id="{{ password.id }}" title="Analyser">
+                                            <i class="fas fa-search-plus"></i>
                                             </button>
-                                            <button class="btn btn-sm btn-outline-primary ms-1 copy-btn" 
-                                                    data-password="{{ password.password or '' }}" title="Copier">
-                                                <i class="fas fa-copy"></i>
+                                            {% else %}
+                                            <button class="btn btn-sm btn-outline-secondary" disabled>
+                                                <i class="fas fa-check"></i>
                                             </button>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-md-2">
-                                    <div class="strength-indicator text-center">
-                                        <span class="badge bg-warning px-3 py-2" title="Analyse en cours">
-                                            <i class="fas fa-shield-alt me-1"></i>
-                                            MOYEN
-                                        </span>
-                                    </div>
-                                </div>
-                                <div class="col-md-2">
-                                    <div class="notes-preview">
-                                        <small class="text-muted">
-                                            <i class="fas fa-sticky-note me-1"></i>
-                                            {{ password.notes[:20] + '...' if password.notes and password.notes|length > 20 else password.notes or 'Aucune note' }}
-                                        </small>
-                                    </div>
-                                </div>
-                                <div class="col-md-1">
-                                    <div class="actions">
-                                        <div class="btn-group">
-                                            <a href="{{ url_for('edit_password', password_id=password. id) }}" 
-                                               class="btn btn-sm btn-outline-primary" title="Modifier">
+                                            {% endif %}
+
+
+                                            <a href="{{ url_for('edit_password', password_id=password.id) }}"
+                                                class="btn btn-sm btn-outline-primary" title="Modifier">
                                                 <i class="fas fa-edit"></i>
                                             </a>
-                                            <button class="btn btn-sm btn-outline-danger delete-btn" 
-                                                    data-id="{{ password.id }}" title="Supprimer"
-                                                    onclick="confirmDelete({{ password.id }})">
+
+                                            <button class="btn btn-sm btn-outline-danger delete-btn"
+                                                data-id="{{ password.id }}" title="Supprimer"
+                                                onclick="confirmDelete({{ password.id }})">
                                                 <i class="fas fa-trash"></i>
                                             </button>
-                                        </div>
                                     </div>
                                 </div>
                             </div>
+
+
+
                         </div>
+
+
                     </div>
                 </div>
-                {% endfor %}
+            </div>
+
+            {% endfor %}
+
             {% else %}
-                <div class="text-center py-5">
-                    <i class="fas fa-key fa-4x text-muted mb-3"></i>
-                    <h5 class="text-muted">Aucun mot de passe enregistré</h5>
-                    <p class="text-muted">Commencez par ajouter votre premier mot de passe</p>
-                    <a href="{{ url_for('add_password') }}" class="btn btn-primary">
-                        <i class="fas fa-plus me-2"></i>Ajouter un Mot de Passe
-                    </a>
-                </div>
+
+            <div class="text-center py-5">
+                <i class="fas fa-key fa-4x text-muted mb-3"></i>
+                <h5 class="text-muted">Aucun mot de passe enregistré</h5>
+                <p class="text-muted">Commencez par ajouter votre premier mot de passe</p>
+
+                <a href="{{ url_for('add_password') }}" class="btn btn-primary">
+                    <i class="fas fa-plus me-2"></i>Ajouter un Mot de Passe
+                </a>
+            </div>
+
             {% endif %}
+
         </div>
+
     </div>
 
-    <!-- Right Column - Quick Actions -->
+    <!-- Right Column -->
     <div class="col-lg-4">
+
         <!-- Quick Actions -->
         <div class="card modern-card mb-4">
-            <div class="card-header border-0 bg-transparent">
-                <h5 class="fw-bold mb-0">
-                    <i class="fas fa-bolt me-2 text-primary"></i>
-                    Actions Rapides
-                </h5>
+            <div class="card-header bg-transparent border-0">
+                <h5 class="fw-bold"><i class="fas fa-bolt me-2 text-primary"></i>Actions Rapides</h5>
             </div>
+
             <div class="card-body">
                 <div class="d-grid gap-3">
+
                     <a href="{{ url_for('add_password') }}" class="btn btn-primary btn-lg">
-                        <i class="fas fa-plus me-2"></i>
-                        Nouveau Mot de Passe
+                        <i class="fas fa-plus me-2"></i>Nouveau Mot de Passe
                     </a>
+
                     <button class="btn btn-outline-success btn-lg" onclick="generateRandomPassword()">
-                        <i class="fas fa-random me-2"></i>
-                        Générateur Rapide
+                        <i class="fas fa-random me-2"></i>Générateur Rapide
                     </button>
+
                     <a href="{{ url_for('logout') }}" class="btn btn-outline-danger btn-lg">
-                        <i class="fas fa-sign-out-alt me-2"></i>
-                        Déconnexion
+                        <i class="fas fa-sign-out-alt me-2"></i>Déconnexion
                     </a>
+
                 </div>
             </div>
         </div>
 
-        <!-- Information -->
+        <!-- Info -->
         <div class="card modern-card">
-            <div class="card-header border-0 bg-transparent">
-                <h5 class="fw-bold mb-0">
-                    <i class="fas fa-info-circle me-2 text-info"></i>
-                    Information
-                </h5>
+            <div class="card-header bg-transparent border-0">
+                <h5 class="fw-bold"><i class="fas fa-info-circle me-2 text-info"></i>Information</h5>
             </div>
+
             <div class="card-body">
                 <div class="alert alert-info">
                     <h6><i class="fas fa-shield-alt me-2"></i>Sécurité</h6>
                     <p class="small mb-0">
-                        Vos mots de passe sont stockés de manière sécurisée avec un chiffrement SHA256. 
-                        L'analyse de sécurité sera bientôt disponible ! 
+                        Vos mots de passe sont stockés de manière sécurisée avec un chiffrement SHA256.
+                        L'analyse de sécurité sera bientôt disponible !
                     </p>
                 </div>
             </div>
+
         </div>
+
     </div>
+
 </div>
+
 {% endblock %}
 
+
+
 {% block scripts %}
+
+
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-    initializeDashboard();
-});
-
-function initializeDashboard() {
-    initializePasswordToggle();
-    initializeCopyButtons();
-}
-
-function initializePasswordToggle() {
-    document.addEventListener('click', function(e) {
-        if (e.target.closest('.toggle-password')) {
-            const btn = e.target.closest('.toggle-password');
-            const passwordField = btn.parentElement.querySelector('input');
-            const icon = btn.querySelector('i');
-            
-            if (passwordField. type === 'password') {
-                passwordField.type = 'text';
-                icon.classList. remove('fa-eye');
-                icon.classList.add('fa-eye-slash');
-            } else {
-                passwordField.type = 'password';
-                icon.classList.remove('fa-eye-slash');
-                icon.classList.add('fa-eye');
-            }
-        }
+    document.addEventListener('DOMContentLoaded', function () {
+        initializeDashboard();
     });
-}
 
-function initializeCopyButtons() {
-    document.addEventListener('click', function(e) {
-        if (e.target. closest('.copy-btn')) {
-            const btn = e.target.closest('.copy-btn');
-            const password = btn.getAttribute('data-password');
-            
-            if (navigator.clipboard && password) {
-                navigator.clipboard. writeText(password). then(() => {
-                    const originalIcon = btn.innerHTML;
-                    btn.innerHTML = '<i class="fas fa-check text-success"></i>';
-                    btn.classList.add('btn-success');
-                    btn. classList.remove('btn-outline-primary');
-                    
-                    setTimeout(() => {
-                        btn.innerHTML = originalIcon;
-                        btn.classList.remove('btn-success');
-                        btn.classList.add('btn-outline-primary');
-                    }, 2000);
-                    
-                    showToast('Mot de passe copié! ', 'success');
-                });
+    function initializeDashboard() {
+        initializePasswordToggle();
+        initializeCopyButtons();
+    }
+
+    function initializePasswordToggle() {
+        document.addEventListener('click', function (e) {
+            if (e.target.closest('.toggle-password')) {
+
+                const btn = e.target.closest('.toggle-password');
+                const passwordField = btn.parentElement.querySelector('input');
+                const icon = btn.querySelector('i');
+
+                if (passwordField.type === 'password') {
+                    passwordField.type = 'text';
+                    icon.classList.remove('fa-eye');
+                    icon.classList.add('fa-eye-slash');
+                } else {
+                    passwordField.type = 'password';
+                    icon.classList.remove('fa-eye-slash');
+                    icon.classList.add('fa-eye');
+                }
             }
-        }
-    });
-}
-
-function confirmDelete(passwordId) {
-    if (confirm('Êtes-vous sûr de vouloir supprimer ce mot de passe ?')) {
-        const form = document.createElement('form');
-        form.method = 'POST';
-        form.action = `/delete_password/${passwordId}`;
-        document.body.appendChild(form);
-        form.submit();
-    }
-}
-
-function generateRandomPassword() {
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*';
-    let password = '';
-    for (let i = 0; i < 16; i++) {
-        password += chars.charAt(Math.floor(Math.random() * chars.length));
-    }
-    
-    if (navigator.clipboard) {
-        navigator. clipboard.writeText(password). then(() => {
-            showToast(`Mot de passe généré: ${password. substring(0, 8)}...`, 'success');
         });
     }
-}
 
-function generateQuickPassword() {
-    generateRandomPassword();
-}
+    function initializeCopyButtons() {
+        document.addEventListener('click', function (e) {
+            if (e.target.closest('.copy-btn')) {
 
-function showToast(message, type = 'info') {
-    const toast = document.createElement('div');
-    toast.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
-    toast.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
-    toast.innerHTML = `
-        ${message}
-        <button type="button" class="btn-close" onclick="this.parentElement.remove()"></button>
-    `;
-    
-    document.body.appendChild(toast);
-    
-    setTimeout(() => {
-        if (toast.parentElement) {
-            toast.remove();
+                const btn = e.target.closest('.copy-btn');
+                const password = btn.getAttribute('data-password');
+
+                if (navigator.clipboard && password) {
+                    navigator.clipboard.writeText(password).then(() => {
+
+                        const originalIcon = btn.innerHTML;
+                        btn.innerHTML = '<i class="fas fa-check text-success"></i>';
+
+                        btn.classList.add('btn-success');
+                        btn.classList.remove('btn-outline-primary');
+
+                        setTimeout(() => {
+                            btn.innerHTML = originalIcon;
+                            btn.classList.remove('btn-success');
+                            btn.classList.add('btn-outline-primary');
+                        }, 2000);
+
+                        showToast('Mot de passe copié!', 'success');
+                    });
+                }
+            }
+        });
+    }
+
+    function confirmDelete(passwordId) {
+        if (confirm("Êtes-vous sûr de vouloir supprimer ce mot de passe ?")) {
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = `/delete_password/${passwordId}`;
+            document.body.appendChild(form);
+            form.submit();
         }
-    }, 5000);
-}
+    }
+
+    function generateRandomPassword() {
+        const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*";
+        let password = "";
+
+        for (let i = 0; i < 16; i++) {
+            password += chars[Math.floor(Math.random() * chars.length)];
+        }
+
+        navigator.clipboard.writeText(password).then(() => {
+            showToast(`Mot de passe généré: ${password.substring(0, 8)}...`, 'success');
+        });
+    }
+
+    function generateQuickPassword() {
+        generateRandomPassword();
+    }
+
+    function showToast(message, type = "info") {
+
+        const toast = document.createElement('div');
+        toast.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+        toast.style.cssText = "top:20px; right:20px; z-index:9999; min-width:300px;";
+        toast.innerHTML = `${message}<button type="button" class="btn-close" onclick="this.parentElement.remove()"></button>`;
+
+        document.body.appendChild(toast);
+
+        setTimeout(() => {
+            if (toast.parentElement) toast.remove();
+        }, 5000);
+    }
 </script>
+
 {% endblock %}
